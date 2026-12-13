@@ -66,8 +66,8 @@ try
     reconstructionError=max(abs(reconstructed(mask)-expected(mask)));
     assert(reconstructionError<=64*eps(scale)&&~isfield(s0,'eta')&& ...
         strcmp(own.opts.background.kind,'none'),'ipm_cr:MainTestInitial');
-    [~,~,refs]=ipm_cr.model.reference(cfg);
-    [~,~,oldRefs]=ipm_cr.model.reference(ipm_cr.model.initial.problem('data/initial.json'));
+    [~,~,refs]=ipm_cr.model.initial.reference(cfg);
+    [~,~,oldRefs]=ipm_cr.model.initial.reference(ipm_cr.model.initial.problem('data/initial.json'));
     assert(isequaln(refs,s.originalAuthority)&&refs.I0>0&&refs.P0>0, ...
         'ipm_cr:MainTestReference','I/P/C must be rebuilt from the actual expression.');
     assert(~isequaln(refs,oldRefs),'ipm_cr:MainTestReference','Do not reuse the original Gaussian I/P/C.');

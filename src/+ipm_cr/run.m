@@ -85,7 +85,7 @@ try
             end
         end
         oldF=state.rhs.F;
-        state=ipm_cr.refresh(state,ctx);
+        state=ctx.refresh(state);
         summary.resumeRefreshCenteredFInfinity=max([max(abs(oldF.core-state.rhs.F.core),[],'all'), ...
             max(abs(oldF.polar-state.rhs.F.polar),[],'all')]);
         summary.resumed=true;
@@ -161,7 +161,7 @@ try
         if opts.save.history,packageHistory=history;else,packageHistory=[];end
         meta=struct('status',status,'label',opts.save.label,'acceptedCheckpoint',pointer, ...
             'stop',opts.stop);
-        summary.dataPackage=ipm_cr.io.export(state,ctx,folder,meta,packageHistory,historyColumns);
+        summary.dataPackage=ipm_cr.io.history('export',state,ctx,folder,meta,packageHistory,historyColumns);
     end
     summary.invocationWallSeconds=toc(timer);summary.accumulatedWallSeconds=priorWall+toc(timer);
     summary.endedUtc=ipm_cr.io.identity('utc');

@@ -51,4 +51,4 @@ Poisson 求解使用独立的核心 Chebyshev 张量网格与分片对数径向�
 
 ## 复现
 
-图像来源、精确配置与 SHA 见 [figures.json](figs/figures.json)。本地历史 MAT 为 `results/mesh_export_20261022/mesh.mat`，用 `tools/plot_mesh.py --input <mesh.mat> --output <新目录>` 重画。当前 v2 接受态可用 `examples/plot_ipm_cr_mesh.m` 查看原生节点。
+图示清单记录制图时的历史文件名和 SHA，当前求解器不依赖清单中的旧输运模块。图像来源、精确配置与 SHA 见 [figures.json](figs/figures.json)。本地历史 MAT 为 `results/mesh_export_20261022/mesh.mat`，用 `tools/plot_mesh.py --input <mesh.mat> --output <新目录>` 重画。当前 v2 接受态可用 `examples/plot_ipm_cr_mesh.m` 查看原生节点。
