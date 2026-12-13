@@ -265,7 +265,7 @@ try
     loaded=load(checkpoint,'payload');cold=loaded.payload;
     assert(isequaln(payload,cold),'ipm_cr:RemeshTestPersistence');
     coldC=ipm_cr.context(cold.geometry,cold.wall,cold.options);
-    replay=ipm_cr.refresh(cold.state,coldC);
+    replay=coldC.refresh(cold.state);
     errors=struct('W',distance(after.W,replay.W),'q',distance(after.rhs.q,replay.rhs.q), ...
         'F',distance(after.rhs.F,replay.rhs.F),'Q',distance(after.rhs.Q,replay.rhs.Q));
     assert(errors.W==0&&errors.q==0&&max(errors.F,errors.Q)<1e-10&& ...

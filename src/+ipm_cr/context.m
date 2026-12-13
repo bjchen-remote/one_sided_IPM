@@ -57,6 +57,24 @@ classdef context < handle
                 'buildSeconds',obj.pmap.buildSeconds);
             value.backend='bspline4';
         end
+
+        function s=refresh(ctx,s)
+        %REFRESH Rebind a recovered state only to the exact same mathematical setup.
+        assert(isfield(s,'ctxKey')&&isequaln(s.ctxKey,ctx.key),'ipm_cr:StateSetup', ...
+            'Mesh, wall reference, background or RHS method changed; the old state cannot be rebound.');
+        s.ctxId=ctx.id;
+        [s.rhs,s.W]=ipm_cr.rhs(s,ctx);
+        end
+
+        function values=sample(ctx,s,x,y)
+        %SAMPLE Read W, q, Q, F and velocities at matching coordinate arrays.
+        % Inputs are canonical X/Y; map physical coordinates using scale first.
+        % Analytic background terms are evaluated at the queries; residuals are
+        % interpolated. No advance, patch projection or comparison mask is applied.
+        assert(isfield(s,'ctxId')&&strcmp(s.ctxId,ctx.id),'ipm_cr:StaleState', ...
+            'State belongs to another context.');
+        values=ipm_cr.diagnostics.fields(s,ctx.mesh,ctx.opts,x,y,ctx.spline);
+        end
     end
 end
 

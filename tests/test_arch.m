@@ -14,27 +14,27 @@ canonical=ipm_cr.config(method);
 assert(isequaln(a.opts,canonical),'ipm_cr:ArchConfig');
 assert(strcmp(s.ctxId,a.id)&&isequaln(s.ctxKey,a.key),'ipm_cr:ArchInputIdentity');
 % The original wall authority needs no transport-grid or state carrier.
-[~,cfg]=ipm_cr.config(method);[wall,scale,refs,guess]=ipm_cr.model.reference(cfg);
+[~,cfg]=ipm_cr.config(method);[wall,scale,refs,guess]=ipm_cr.model.initial.reference(cfg);
 assert(isequaln(wall,a.wall)&&isequaln(scale,rmfield(s.scale,'densityOrigin'))&& ...
     isequaln(refs,s.originalAuthority)&&isequal(size(guess),[1,2])&&all(isfinite(guess)), ...
     'ipm_cr:ArchAuthority');
 bad=cfg;bad.authoritySha=repmat('0',1,64);
-expect(@()ipm_cr.model.reference(bad),'ipm_cr:ReferenceIdentity');
+expect(@()ipm_cr.model.initial.reference(bad),'ipm_cr:ReferenceIdentity');
 bad=cfg;bad.physics.gaussianWidthX=.95*bad.physics.gaussianWidthX;
-expect(@()ipm_cr.model.reference(bad),'polar:T0AnalyticProvenance');
+expect(@()ipm_cr.model.initial.reference(bad),'polar:T0AnalyticProvenance');
 bad=cfg;bad.scaling.referenceWallIntegral=1.1*refs.I0;
-expect(@()ipm_cr.model.reference(bad),'polar:T0ReferenceMismatch');
+expect(@()ipm_cr.model.initial.reference(bad),'polar:T0ReferenceMismatch');
 % A valid file SHA cannot turn a late frame into a t0 reference.
 loaded=load(cfg.authorityFile,'frame');frame=loaded.frame;frame.tau=1;
 path=[tempname(outputDir),'.mat'];save(path,'frame','-v7');
 bad=cfg;bad.authorityFile=path;bad.authoritySha=ipm_cr.io.identity('sha',path);
-expect(@()ipm_cr.model.reference(bad),'polar:T0AuthorityClock');
-x=[0,.3;-.4,.7];y=[0,.1;.3,.4];v=ipm_cr.sample(s,a,x,y);
+expect(@()ipm_cr.model.initial.reference(bad),'polar:T0AuthorityClock');
+x=[0,.3;-.4,.7];y=[0,.1;.3,.4];v=a.sample(s,x,y);
 assert(isequal(size(v.W),size(x))&&all(isfinite(v.Q),'all'),'ipm_cr:ArchSample');
 assert(isequaln(v,ipm_cr.diagnostics.fields(s,a.mesh,a.opts,x,y)),'ipm_cr:ArchReadout');
 b=ipm_cr.context(a.mesh,a.wall,a.opts);
 assert(~strcmp(a.id,b.id)&&isequaln(a.key,b.key),'ipm_cr:ArchContextIdentity');
-recovered=ipm_cr.refresh(s,b);assert(isequaln(s.W,recovered.W),'ipm_cr:ArchRefresh');
+recovered=b.refresh(s);assert(isequaln(s.W,recovered.W),'ipm_cr:ArchRefresh');
 assert(all(isfield(recovered,{'W','eta','rhs'}))&& ...
     ~any(isfield(recovered,{'rho','residual','flow'}))&& ...
     strcmp(recovered.ctxId,b.id)&&isequaln(recovered.ctxKey,b.key),'ipm_cr:ArchState');
@@ -56,7 +56,7 @@ isolation=struct('otherContextBefore',before,'otherContextAfter',after, ...
 changed=a.opts;changed.background.widthX=changed.background.widthX*1.01;
 c=ipm_cr.context(a.mesh,a.wall,changed);
 assert(~isequaln(s.ctxKey,c.key),'ipm_cr:ArchBackgroundIdentity');
-expect(@()ipm_cr.refresh(s,c),'ipm_cr:StateSetup');
+expect(@()c.refresh(s),'ipm_cr:StateSetup');
 % A same-sized grid with different coordinates has a different input key.
 changed=a.opts;changed.geometry.coreSpacing=.061;
 changed.geometry.coreHalfWidth=1.22;changed.geometry.coreHeight=1.22;

@@ -34,19 +34,19 @@ classdef poisson < handle
             p.qX=p.qR.*cos(th);p.qY=p.qR.*sin(th);
             radial=p.tAxis;
             p.sourceMass=radial.Bq'*((radial.qw.*p.qR(:,1).^2).*radial.Bq);
-            p=ipm_cr.space.boundary.prepare(p);
+            p=prepare_boundary(p);
             m=numel(p.jj);
             free=false(p.nr,p.nt);free(p.radialFree,p.jj)=true;p.free=find(free);
             obj.elementSummary=degree_summary(c,p);
             if ~isfield(c,'traceLoad')
                 c.traceX=c.X(c.traceIndex);c.traceY=c.Y(c.traceIndex);
             end
-            mapCA=ipm_cr.space.velocity.plan(p.tAxis,p.thetaAxis,c.traceX,c.traceY,'polar');
-            mapAC=ipm_cr.space.velocity.plan(c.xAxis,c.yAxis,p.X(1,p.jj)',p.Y(1,p.jj)','core');
+            mapCA=velocity_plan(p.tAxis,p.thetaAxis,c.traceX,c.traceY,'polar');
+            mapAC=velocity_plan(c.xAxis,c.yAxis,p.X(1,p.jj)',p.Y(1,p.jj)','core');
             p.innerTraceEval=p.thetaAxis.E(p.jj,p.jj);
             p.innerTraceFit=decomposition(p.innerTraceEval,'lu');
             if isfield(c,'outsideSupport')
-                c.splineOutside=ipm_cr.space.velocity.plan(p.tAxis,p.thetaAxis, ...
+                c.splineOutside=velocity_plan(p.tAxis,p.thetaAxis, ...
                     c.X(c.outsideSupport),c.Y(c.outsideSupport),'polar');
             end
             obj.c=c;obj.p=p;
@@ -63,19 +63,19 @@ classdef poisson < handle
             S=eye(m)-T;
             obj.coupling=struct('RCA',mapCA.E,'RAC',mapAC.E,'S',S, ...
                 'factor',decomposition(S,'lu'),'condition',cond(S));
-            obj.returns=struct('core',ipm_cr.space.velocity.native(c.xAxis,c.yAxis,g.core,'core'), ...
-                'polar',ipm_cr.space.velocity.native(p.tAxis,p.thetaAxis,g.polar,'polar'));
+            obj.returns=struct('core',native_plan(c.xAxis,c.yAxis,g.core,'core'), ...
+                'polar',native_plan(p.tAxis,p.thetaAxis,g.polar,'polar'));
             [x,y,coverage]=audit_cloud(g);
             obj.auditMaps=struct('x',x,'y',y, ...
-                'core',ipm_cr.space.velocity.plan(c.xAxis,c.yAxis,x,y,'core'), ...
-                'polar',ipm_cr.space.velocity.plan(p.tAxis,p.thetaAxis,x,y,'polar'),'coverage',coverage);
+                'core',velocity_plan(c.xAxis,c.yAxis,x,y,'core'), ...
+                'polar',velocity_plan(p.tAxis,p.thetaAxis,x,y,'polar'),'coverage',coverage);
             obj.buildSeconds=toc(timer);
         end
 
         function [flow,info]=solve(obj,source,boundary)
             if nargin<3,boundary=[];end
             timer=tic;phase=tic;c=obj.c;p=obj.p;
-            load=ipm_cr.space.boundary.load(p,boundary);
+            load=boundary_load(p,boundary);
             if isa(source,'function_handle')
                 qc=sample_callback(source,c.qX,c.qY);qp=sample_callback(source,p.qX,p.qY);
                 if isfield(c,'stairQuadrature'),qc(~c.stairQuadrature)=0;end
@@ -115,12 +115,12 @@ classdef poisson < handle
             essential=max([max(abs(cc(1,:))),max(abs(pa(:,[1,end])),[],'all'), ...
                 norm(inner-lambda,inf)]);
             solveSeconds=toc(phase);phase=tic;
-            flow=struct('core',ipm_cr.space.velocity.evaluate(obj.returns.core,cc), ...
-                'polar',ipm_cr.space.velocity.evaluate(obj.returns.polar,pa), ...
+            flow=struct('core',recover_velocity(obj.returns.core,cc), ...
+                'polar',recover_velocity(obj.returns.polar,pa), ...
                 'coefficients',struct('core',cc,'polar',pa), ...
                 'representation','quintic tensor B-spline Galerkin');
             if isfield(c,'splineOutside')
-                outside=ipm_cr.space.velocity.evaluate(c.splineOutside,pa);
+                outside=recover_velocity(c.splineOutside,pa);
                 for names={'psi','u1','u2'}
                     k=names{1};flow.core.(k)(c.outsideSupport)=outside.(k);
                 end
@@ -163,13 +163,13 @@ classdef poisson < handle
         end
 
         function v=evaluate(obj,flow,x,y,chart)
-            if strcmp(chart,'core'),plan=ipm_cr.space.velocity.plan(obj.c.xAxis,obj.c.yAxis,x,y,'core');
-            else,assert(strcmp(chart,'polar'),'ipm_cr:FEMChart');plan=ipm_cr.space.velocity.plan(obj.p.tAxis,obj.p.thetaAxis,x,y,'polar');end
-            v=ipm_cr.space.velocity.evaluate(plan,flow.coefficients.(chart));
+            if strcmp(chart,'core'),plan=velocity_plan(obj.c.xAxis,obj.c.yAxis,x,y,'core');
+            else,assert(strcmp(chart,'polar'),'ipm_cr:FEMChart');plan=velocity_plan(obj.p.tAxis,obj.p.thetaAxis,x,y,'polar');end
+            v=recover_velocity(plan,flow.coefficients.(chart));
         end
         function [a,b]=overlap(obj,flow)
-            a=ipm_cr.space.velocity.evaluate(obj.auditMaps.core,flow.coefficients.core);
-            b=ipm_cr.space.velocity.evaluate(obj.auditMaps.polar,flow.coefficients.polar);
+            a=recover_velocity(obj.auditMaps.core,flow.coefficients.core);
+            b=recover_velocity(obj.auditMaps.polar,flow.coefficients.polar);
         end
         function [U,F]=core_solve(obj,F,trace)
             c=obj.c;U=zeros(c.ny,c.nx);
@@ -398,4 +398,120 @@ nodal=mask(iy,ix)|mask(iyLeft,ix)|mask(iy,ixLeft)|mask(iyLeft,ixLeft);
 assert(all(nodal(core.active)),'ipm_cr:SplineCoverage', ...
     'The spline core must cover every active transport site.');
 c.outsideSupport=find(~nodal);
+end
+
+function p=prepare_boundary(p)
+    p.M=p.thetaAxis.M(p.jj,p.jj);
+    [p.V,p.mu,p.eigenDefect]=mass_eig(p.thetaAxis.K(p.jj,p.jj),p.M);
+    p.radialFree=2:p.nr;
+    m=numel(p.jj);
+    p.operators=cell(1,m);p.factors=cell(1,m);p.harmonic=zeros(p.nr,m);
+    for j=1:m
+        A=p.tAxis.K+p.mu(j)*p.tAxis.M;
+        A(end,end)=A(end,end)+sqrt(p.mu(j));
+        p.operators{j}=A;p.factors{j}=decomposition(A(p.radialFree,p.radialFree),'chol');
+        h=zeros(p.nr,1);h(1)=1;
+        h(p.radialFree)=p.factors{j}\(-A(p.radialFree,1));p.harmonic(:,j)=h;
+    end
+    p.A=kron(p.thetaAxis.M,p.tAxis.K)+kron(p.thetaAxis.K,p.tAxis.M);
+    boundaryMatrix=zeros(p.nt);boundaryMatrix(p.jj,p.jj)=p.M*p.V*diag(sqrt(p.mu))*p.V.'*p.M;
+    endRow=sparse(p.nr,p.nr);endRow(end,end)=1;
+    p.A=p.A+kron(sparse(boundaryMatrix),endRow);
+end
+
+function load=boundary_load(p,boundary)
+    % An empty load imposes homogeneous DtN. Independent tests may prescribe
+    % a complete Robin datum at the outer circle.
+    load=zeros(p.nt,1);
+    if isempty(boundary),return;end
+    assert(isstruct(boundary)&&isscalar(boundary)&&isfield(boundary,'value'), ...
+        'ipm_cr:FEMExteriorData','Supply the complete outer Robin datum.');
+    if isa(boundary.value,'function_handle')
+        theta=p.thetaAxis.qx;R=p.r(end);
+        q=sample_callback(boundary.value,R*cos(theta),R*sin(theta));
+    else
+        values=boundary.value(:);
+        assert(numel(values)==p.nt&&isreal(values),'ipm_cr:FEMExteriorData');
+        q=p.thetaAxis.Bq*(p.thetaAxis.interpolation\values);
+    end
+    load=p.thetaAxis.Bq'*(p.thetaAxis.qw.*q(:));
+end
+
+function [V,lambda,defect]=mass_eig(K,M)
+K=full((K+K')/2);M=full((M+M')/2);L=chol(M,'lower');
+H=L\K/L';H=(H+H')/2;[Q,D]=eig(H);[lambda,order]=sort(diag(D));V=L'\Q(:,order);
+for j=1:size(V,2),[~,i]=max(abs(V(:,j)));if V(i,j)<0,V(:,j)=-V(:,j);end,end
+defect=max(norm(V'*M*V-eye(numel(lambda)),inf), ...
+    norm(K*V-M*V*diag(lambda),inf)/max(1,norm(K*V,inf)));
+end
+
+function plan=native_plan(a,b,g,chart)
+    % Evaluate with sparse 1D maps on the original sites.
+    [Ea,Da]=ipm_cr.space.basis.evaluate(a,a.nodes);
+    [Eb,Db]=ipm_cr.space.basis.evaluate(b,b.nodes);
+    plan=struct('native',true,'chart',chart,'Da',Da,'Db',Db,'shape',size(g.X));
+    plan.Ea=Ea;plan.Eb=Eb;
+    if strcmp(chart,'polar')
+        plan.radius=g.r(:);plan.cosTheta=g.cosTheta;plan.sinTheta=g.sinTheta;
+    end
+end
+
+function plan=velocity_plan(a,b,x,y,chart)
+    % Build sparse tensor evaluation maps for arbitrary physical queries.
+    assert(isequal(size(x),size(y)),'ipm_cr:FEMQueryShape');shape=size(x);x=x(:);y=y(:);
+    if strcmp(chart,'core'),qa=x;qb=y;else,qa=log(hypot(x,y));qb=atan2(y,x);end
+    qa=roundoff_clamp(qa,a.breaks);qb=roundoff_clamp(qb,b.breaks);
+    [Ea,Da]=ipm_cr.space.basis.evaluate(a,qa);[Eb,Db]=ipm_cr.space.basis.evaluate(b,qb);
+    plan=struct('E',row_tensor(Ea,Eb,chart),'Da',row_tensor(Da,Eb,chart), ...
+        'Db',row_tensor(Ea,Db,chart),'shape',shape,'x',x,'y',y,'chart',chart);
+end
+
+function v=recover_velocity(plan,U)
+    % Recover the stream function and physical velocity from FEM coefficients.
+    if isfield(plan,'native')&&plan.native
+            if strcmp(plan.chart,'core')
+                psi=plan.Eb*U*plan.Ea.';u1=-plan.Db*U*plan.Ea.';u2=plan.Eb*U*plan.Da.';
+            else
+                psi=plan.Ea*U*plan.Eb.';dt=plan.Da*U*plan.Eb.';da=plan.Ea*U*plan.Db.';
+                u1=-(plan.sinTheta.*dt+plan.cosTheta.*da)./plan.radius;
+                u2=(plan.cosTheta.*dt-plan.sinTheta.*da)./plan.radius;
+            end
+            v=struct('psi',psi,'u1',u1,'u2',u2);return
+        end
+    psi=plan.E*U(:);a=plan.Da*U(:);b=plan.Db*U(:);
+    if strcmp(plan.chart,'core'),u1=-b;u2=a;
+    else
+        r=hypot(plan.x,plan.y);co=plan.x./r;si=plan.y./r;
+        u1=-(si.*a+co.*b)./r;u2=(co.*a-si.*b)./r;
+    end
+    v=struct('psi',reshape(psi,plan.shape),'u1',reshape(u1,plan.shape),'u2',reshape(u2,plan.shape));
+end
+
+function q=roundoff_clamp(q,interval)
+lo=interval(1);hi=interval(end);tol=64*eps(max([1,abs(lo),abs(hi)]));
+assert(all(q>=lo-tol&q<=hi+tol),'ipm_cr:FEMQueryOutside','Query is outside its FEM patch.');
+q=max(lo,min(hi,q));
+% Polar physical points make an r -> (x,y) -> hypot -> log round trip.
+% Snap only a few coordinate ulps to an existing element face so its
+% declared averaged derivative does not become an accidental one-sided one.
+[distance,index]=min(abs(q-interval(:).'),[],2);
+onFace=distance<=8*eps(max(1,abs(q)));q(onFace)=interval(index(onFace));
+end
+function M=row_tensor(A,B,chart)
+if size(A,1)==0,M=sparse(0,size(A,2)*size(B,2));return;end
+[ca,va]=row_lists(A);[cb,vb]=row_lists(B);n=size(A,1);na=size(A,2);nb=size(B,2);
+ii={};jj={};vv={};count=0;
+for a=1:size(ca,2),for b=1:size(cb,2)
+    use=ca(:,a)>0&cb(:,b)>0&va(:,a)~=0&vb(:,b)~=0;if ~any(use),continue;end
+    count=count+1;ii{count}=find(use); %#ok<AGROW>
+    if strcmp(chart,'core'),jj{count}=cb(use,b)+(ca(use,a)-1)*nb;
+    else,jj{count}=ca(use,a)+(cb(use,b)-1)*na;end %#ok<AGROW>
+    vv{count}=va(use,a).*vb(use,b); %#ok<AGROW>
+end,end
+if count==0,M=sparse(n,na*nb);else,M=sparse(vertcat(ii{:}),vertcat(jj{:}),vertcat(vv{:}),n,na*nb);end
+end
+function [columns,values]=row_lists(A)
+[c,r,v]=find(A');counts=accumarray(r,1,[size(A,1),1]);w=max([0;counts]);
+columns=zeros(size(A,1),w);values=columns;counts(:)=0;
+for j=1:numel(r),i=r(j);counts(i)=counts(i)+1;columns(i,counts(i))=c(j);values(i,counts(i))=v(j);end
 end

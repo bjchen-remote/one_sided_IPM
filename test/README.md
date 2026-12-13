@@ -1,10 +1,5 @@
-# 历史 `test` 目录导航
+# 历史文档
 
-维护求解器已迁至 [`src/+ipm_cr`](../src/+ipm_cr)，统一用法见根 [README](../README.md)。当前测试在 [`tests`](../tests)，构建及运行管理在 [`tools`](../tools)，独立演示在 [`examples`](../examples)。
+当前实现见 [架构](../docs/ARCHITECTURE.md)，研究接口见 [research](../research/README.md)，测试在 [tests](../tests)。
 
-- [架构与接口](../docs/ARCHITECTURE.md)
-- [网格连接与验证边界](../docs/CONNECTION_METHOD.md)
-- [迁移、清理与恢复记录](../docs/CLEANUP.md)
-- [算法报告](ALGORITHM_REPORT.tex)：保留编辑器中的原文件位置，源码/API索引随当前实现更新。
-
-本目录中的 `results/`、`prototypes/`、旧源码及旧工具是本地历史证据或隔离研究，不是当前默认 MATLAB 路径。冻结 runtime、检查点和原型保持原位；请按各自记录的源身份复现，不将其替换为新包后继承原资格结论。完整旧求解器保存在 [`legacy/solvers`](https://github.com/bjchen-remote/one_sided_IPM/tree/legacy/solvers)，分支关系见 [REPOSITORY.md](../REPOSITORY.md)。
+早期 [算法报告原文](https://github.com/bjchen-remote/one_sided_IPM/blob/39a14f6c7037cebe520814644a0edb03c6fa8efd/test/ALGORITHM_REPORT.tex)、[连接方法](https://github.com/bjchen-remote/one_sided_IPM/blob/39a14f6c7037cebe520814644a0edb03c6fa8efd/docs/CONNECTION_METHOD.md)、[验收记录](https://github.com/bjchen-remote/one_sided_IPM/blob/39a14f6c7037cebe520814644a0edb03c6fa8efd/docs/VALIDATION.md) 和 [清理记录](https://github.com/bjchen-remote/one_sided_IPM/blob/39a14f6c7037cebe520814644a0edb03c6fa8efd/docs/CLEANUP.md) 按原版本保留。图示清单中的文件名和 SHA 标识生成对应插图时的历史源码。复现实验应使用当时的代码和输入。

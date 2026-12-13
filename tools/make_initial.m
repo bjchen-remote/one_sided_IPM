@@ -52,19 +52,18 @@ frame=struct('x',old.x,'y',old.y,'rho',rho,'w',rho*Dx', ...
 matFile=fullfile(stage,'t0.mat');save(matFile,'frame','-v7.3');
 manifest=jsondecode(fileread(fullfile(root,base.manifestFile)));
 manifest.physics=p;
-if isfield(manifest.grid,'originFitDegree'),manifest.grid=rmfield(manifest.grid,'originFitDegree');end
 for field={'referenceWallIntegral','referenceWallGradientCentroid','referenceWallPeak'}
     if isfield(manifest.scaling,field{1}),manifest.scaling=rmfield(manifest.scaling,field{1});end
 end
 candidate=base;candidate.physics=p;candidate.scaling=manifest.scaling;
 candidate.authorityFile=matFile;candidate.authoritySha=ipm_cr.io.identity('sha',matFile);
-[wall,scale,refs,guess]=ipm_cr.model.reference(candidate);
+[wall,scale,refs,guess]=ipm_cr.model.initial.reference(candidate);
 assert(all(isfinite([refs.I0,refs.P0,refs.C0,guess]))&&refs.I0>0&&refs.P0>0, ...
     'ipm_cr:InitialGauge','The fixed measurement axes must resolve positive, finite I/P/C gauges.');
 manifest.scaling.referenceWallIntegral=refs.I0;
 manifest.scaling.referenceWallGradientCentroid=refs.C0;
 candidate.scaling=manifest.scaling;
-[verifiedWall,verifiedScale,verifiedRefs,verifiedGuess]=ipm_cr.model.reference(candidate);
+[verifiedWall,verifiedScale,verifiedRefs,verifiedGuess]=ipm_cr.model.initial.reference(candidate);
 assert(isequaln(wall,verifiedWall)&&isequaln(scale,verifiedScale)&& ...
     isequaln(refs,verifiedRefs)&&isequaln(guess,verifiedGuess), ...
     'ipm_cr:InitialReference','Persisted reference verification changed the Gaussian authority.');
@@ -78,7 +77,7 @@ assert(~isfolder(target)&&~isfile(target),'ipm_cr:InitialExists','Case appeared 
 % No REPLACE_EXISTING option: a concurrent case creator cannot be overwritten.
 java.nio.file.Files.move(java.io.File(stage).toPath(),java.io.File(target).toPath(), ...
     javaArray('java.nio.file.CopyOption',0));
-cfg=ipm_cr.model.initial.problem(initial);[~,~,finalRefs]=ipm_cr.model.reference(cfg);
+cfg=ipm_cr.model.initial.problem(initial);[~,~,finalRefs]=ipm_cr.model.initial.reference(cfg);
 assert(isequaln(finalRefs,refs),'ipm_cr:InitialReference','Published reference differs from staged verification.');
 report=struct('kind','generated_Gaussian_t0_authority_v1','initial',initial, ...
     'authority',ipm_cr.io.identity('authority',root,initial),'physics',p,'references',refs, ...

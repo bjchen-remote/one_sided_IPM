@@ -3,7 +3,7 @@ function [s,ctx]=init(opts)
 if nargin<1,opts=struct();end
 [options,cfg]=ipm_cr.config(opts);
 g=ipm_cr.mesh.build(options.geometry);
-[wallOps,scale,refs,guess]=ipm_cr.model.reference(cfg);
+[wallOps,scale,refs,guess]=ipm_cr.model.initial.reference(cfg);
 sampled=strcmp(cfg.physics.initialCondition,'sampled_density');
 if sampled
     loaded=load(cfg.authorityFile,'frame');
