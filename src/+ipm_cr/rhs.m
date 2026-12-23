@@ -57,7 +57,7 @@ for patch=keys
         probeValues.(key).Hx=bg.x(sites);probeValues.(key).Hy=bg.y(sites);
     end
 end
-[rates,ginfo]=ipm_cr.gauge.rates(R,r,wallOps,@base,Uref,guess,m,observeRate);
+[rates,ginfo]=ipm_cr.gauge.observe.rates(R,r,wallOps,@base,Uref,guess,m,observeRate);
 [B,rate,position,residualTransport,F0]=transport(rates.c_l,rates.delta);
 if split
     T0=residualTransport.core(1,g.core.originIndex);

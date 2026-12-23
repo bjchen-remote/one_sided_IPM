@@ -7,6 +7,10 @@
 !/main.m
 !/src/
 !/tests/
+!/research/
+/research/*
+!/research/*.m
+!/research/README.md
 !/tools/
 !/server/
 !/examples/

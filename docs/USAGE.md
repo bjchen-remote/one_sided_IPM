@@ -24,3 +24,16 @@ python3 tools/run_explicit_experiment.py start --case examples/bspline4.json --o
 `latest.json` 指向当前接受 MAT 和 SHA。`initial.mat/json` 保存实际起态。`mesh/` 保存换网格事件。`history.csv` 及 `data/` 保存残差历史和原生数据。 `F=W_\tau`，`Q=q_\tau`。原生数据包含规范尺度和四字物理时钟。
 
 CHESS 的 16 CPU 作业使用 [server 入口](../server/README.md)，每次新计算使用自己的冻结运行目录。
+
+
+## 在研究脚本中复用
+
+```matlab
+addpath('research')
+[op,s,ctx] = study_demo();
+values = ctx.sample(s,[0 .1],[0 .1]);
+[rhs,W] = ipm_cr.rhs(s,ctx);
+calls = ctx.stats();
+```
+
+`ctx` 持有几何、样条、因子和原墙算子。同一网格上重复使用它。换网格后以对应的新 `s,ctx` 重建 `op`。`ctx.refresh(s)` 只用于相同数学配置的重绑定。见 [研究接口](../research/README.md) 与 [接口变更](CLEANUP.md)。

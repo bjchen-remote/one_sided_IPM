@@ -36,7 +36,7 @@ assert(isequaln(frame.x,old.frame.x)&&isequaln(frame.y,old.frame.y)&& ...
     isequal([frame.step,frame.tau,frame.t,frame.Xshift],[0,0,0,0])&& ...
     isequal([frame.Cx,frame.Cy,frame.Comega],[1,1,1]), ...
     'ipm_cr:InitialTestFrame','New authorities must retain the fixed axes and exact t0 frame.');
-[wall,scale,refs,guess]=ipm_cr.model.reference(cfg);[~,~,oldRefs]=ipm_cr.model.reference(base);
+[wall,scale,refs,guess]=ipm_cr.model.initial.reference(cfg);[~,~,oldRefs]=ipm_cr.model.initial.reference(base);
 assert(~isequaln(refs,oldRefs)&&isequaln(refs,generated.references)&& ...
     all(isfinite([refs.I0,refs.P0,refs.C0,guess]))&&refs.I0>0&&refs.P0>0&& ...
     scale.canonicalTime==0&&scale.physicalTime==0&&scale.physicalTimeLow==0, ...
@@ -66,12 +66,12 @@ expect(@()ipm_cr.model.initial.problem(badInitial),'ipm_cr:ProblemPath');
 expect(@()ipm_cr.io.identity('authority',root,badInitial),'ipm_cr:AuthorityPath');
 bad=manifest;bad.physics.gaussianWidthX=.97*bad.physics.gaussianWidthX;
 badCfg=ipm_cr.model.initial.problem(fixture('bad_parameters.json',bad));
-expect(@()ipm_cr.model.reference(badCfg),'polar:T0AnalyticProvenance');
+expect(@()ipm_cr.model.initial.reference(badCfg),'polar:T0AnalyticProvenance');
 late=frame;late.tau=1;frame=late; %#ok<NASGU>
 latePath=fullfile(caseFolder,'late.mat');save(latePath,'frame','-v7.3');
 bad=manifest;bad.file=['data/cases/',name,'/late.mat'];bad.sha256=ipm_cr.io.identity('sha',latePath);
 badCfg=ipm_cr.model.initial.problem(fixture('late.json',bad));
-expect(@()ipm_cr.model.reference(badCfg),'polar:T0AuthorityClock');
+expect(@()ipm_cr.model.initial.reference(badCfg),'polar:T0AuthorityClock');
 bad=manifest;bad.note='disposable metadata identity test';metadataInitial=fixture('metadata.json',bad);
 first=ipm_cr.io.identity('authority',root,metadataInitial);
 bad.note='changed disposable metadata';fixture('metadata.json',bad);

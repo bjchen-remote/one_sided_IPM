@@ -22,7 +22,7 @@ assert(strcmp(pointer.path,'accepted_1.mat')||strcmp(pointer.path,'accepted_0.ma
 assert(~java.io.File(pointer.path).isAbsolute()&&cp.state.step==state.step,'ipm_cr:RuntimeTestPayload');
 
 % Match the split endpoint and cold refresh exactly in the direct reference.
-reference=ipm_cr.refresh(state,ctx);
+reference=ctx.refresh(state);
 while reference.scale.canonicalTime<.006
     [reference,info]=ipm_cr.step(reference,ctx,.006);
     assert(info.realizedMaximumStageCfl<=options.method.cfl*(1+64*eps),'ipm_cr:RuntimeTestCfl');
